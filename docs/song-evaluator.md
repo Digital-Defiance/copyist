@@ -62,6 +62,7 @@ Mean of the five ratings (1-5), first 180 s of each clip:
 | Clips | n | Mean | Coherence | Musicality | Naturalness |
 |---|---|---|---|---|---|
 | Suno songs (the owner's) | 11 | **4.40** | 4.49 | 4.40 | 4.27 |
+| ACE-Step 1.5 (the five songs, two styles each) | 10 | 3.90 | 3.99 | 3.88 | 3.88 |
 | YuE2 productions from Copyist scores | 5 | 4.07 | 4.17 | 4.16 | 3.88 |
 | Real pop songs (RWC-Pop) | 10 | 3.91 | 4.08 | 3.81 | 3.88 |
 | Pilot: SoulX vocal over the sfizz band | 15 | 2.72 | 2.81 | 2.78 | 2.60 |
@@ -76,6 +77,27 @@ Mean of the five ratings (1-5), first 180 s of each clip:
   and Suno: 2.72 against 4.07 and 4.40. That's expected for training data
   meant for exact labels, not for listening.
 - The bare pilot vocals score a little below real a cappella singers (2.31 against 2.49).
-- No ACE-Step clips were on the Mac, so ACE isn't in the table yet.
+- ACE-Step 1.5 (MIT; `scripts/eval/ace_generate.py`, turbo DiT + 1.7B LM, 120 s, ~70 s a song on the M4 Max): 8 of 10 between 3.8 and 4.3; both Tyger takes about 2.8. Evaluation clips only, never training data.
 
 The scores, manifest and log are in `out/judge/songeval/` on the Mac (not committed).
+
+## Audio-language judges (`--judge qwen-omni`, `--judge flamingo`)
+
+Two more optional judges, run through llama.cpp's server (built by
+`scripts/setup-judges.sh`, which also fetches the GGUF weights):
+
+- **qwen-omni**: Qwen3-Omni-30B-A3B-Instruct, Apache 2.0, 4-bit (~20 GB).
+- **flamingo**: NVIDIA Music Flamingo, 8-bit (~9 GB). Non-commercial weights:
+  it reads and critiques only; its output never becomes training data.
+
+Each hears one 60 s window (from 30 s in, to skip intros) and answers five 1-10
+ratings (pitch, vocal naturalness, musicality, audio quality, overall) and one
+sentence. The prompt gives no example numbers: an example anchored Flamingo,
+which copied it back.
+
+LM Studio can't serve them: its OpenAI-style server takes text and images, not
+audio (checked 2026-12-02). If a server you already run can, point
+`COPYIST_JUDGE_URL` (and `COPYIST_JUDGE_MODEL`) at it and no llama-server starts.
+
+`scripts/eval/judge_all.py` scores the whole comparison set, with spoiled copies,
+unattended and resumable. Validation results: pending a GPU window.

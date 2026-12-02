@@ -216,18 +216,30 @@ def cmd_finish(args) -> int:
 
 
 def cmd_evaluate(args) -> int:
-    """An automatic listener's ratings of recordings (SongEval; internal evaluation only)."""
+    """Automatic listeners' ratings of recordings (internal evaluation only; docs/song-evaluator.md)."""
+    from . import llm_judge
     from . import song_judge as evaluate
-    try:
-        rows = evaluate.score(args.files, max_seconds=args.max_seconds)
-    except evaluate.EvaluateError as e:
-        print(e)
-        return 2
-    text = evaluate.table(rows)
-    print(text)
+    judges = args.judge or ["songeval"]
+    results: dict[str, list[dict]] = {}
+    for name in judges:
+        try:
+            if name == "songeval":
+                rows = evaluate.score(args.files, max_seconds=args.max_seconds)
+                print(f"## songeval (1-5)\n\n{evaluate.table(rows)}\n")
+            else:
+                rows = llm_judge.score(name, args.files)
+                print(f"## {name} (1-10)\n\n{llm_judge.table(rows)}\n")
+        except (evaluate.EvaluateError, llm_judge.JudgeError) as e:
+            print(e)
+            return 2
+        results[name] = rows
     if args.out:
-        Path(args.out).write_text(json.dumps(rows, indent=1) if args.out.endswith(".json") else text + "\n",
-                                  encoding="utf-8")
+        if args.out.endswith(".json"):
+            Path(args.out).write_text(json.dumps(results, indent=1), encoding="utf-8")
+        else:
+            parts = [f"## {n}\n\n" + (evaluate.table(r) if n == "songeval" else llm_judge.table(r))
+                     for n, r in results.items()]
+            Path(args.out).write_text("\n\n".join(parts) + "\n", encoding="utf-8")
         print(f"Wrote {args.out}")
     return 0
 
@@ -631,6 +643,8 @@ def main(argv: list[str] | None = None) -> int:
     ev = sub.add_parser("evaluate", help="rate recordings with an automatic song judge (docs/song-evaluator.md)")
     ev.add_argument("files", nargs="+", help="audio files (wav, mp3, flac); full mixes are judged best")
     ev.add_argument("-o", "--out", help="also write the ratings (.json) or the table (.md)")
+    ev.add_argument("--judge", action="append", choices=["songeval", "qwen-omni", "flamingo"],
+                    help="which judge (repeat for several; default songeval). See scripts/setup-songeval.sh, setup-judges.sh")
     ev.add_argument("--max-seconds", type=float, default=180.0, help="judge at most this much of each file (default 180)")
     ev.set_defaults(func=cmd_evaluate)
 
