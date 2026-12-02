@@ -30,7 +30,6 @@ os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 import librosa  # noqa: E402
 import numpy as np  # noqa: E402
-import torch  # noqa: E402
 
 SR = 24000
 AXES = ["Coherence", "Musicality", "Memorability", "Clarity", "Naturalness"]
@@ -69,6 +68,8 @@ def degrade(wav: np.ndarray, kind: str, seed: int) -> np.ndarray:
 
 class Judge:
     def __init__(self, src: Path) -> None:
+        import torch
+
         sys.path.insert(0, str(src))
         from hydra.utils import instantiate
         from muq import MuQ
@@ -82,8 +83,13 @@ class Judge:
         self.model = model.to(self.device).eval()
         self.muq = MuQ.from_pretrained("OpenMuQ/MuQ-large-msd-iter").to(self.device).eval()
 
-    @torch.no_grad()
     def score(self, wav: np.ndarray) -> dict[str, float]:
+        import torch
+
+        with torch.no_grad():
+            return self._score(torch, wav)
+
+    def _score(self, torch, wav: np.ndarray) -> dict[str, float]:
         audio = torch.from_numpy(wav).unsqueeze(0).to(self.device)
         hidden = self.muq(audio, output_hidden_states=True)["hidden_states"][6]
         s = self.model(hidden).squeeze(0).float().cpu().numpy()
