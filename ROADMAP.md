@@ -110,6 +110,7 @@ Earlier work on this milestone:
 - [x] Octave fix: the vocal goes to YuE2 an octave up (`SUNG_OCTAVE_BELOW`); tested at 30 of 32 in the written octave
 - [x] `copyist follow`: melody check with timing search and any-octave matching, `--separate` to run Demucs first
 - [x] `produce --take` keeps every render; `produce --lora` renders with a trained voice
+- [x] Optional Ruach Studio YuE2 4.6B production model, verified on Metal against stock YuE2 on two public-domain scores (docs/production.md)
 - [x] Voice LoRA tooling: `copyist lora-songs`, `scripts/yue-lora/` (prepare, train on mps/CUDA/CPU, resume), docs/voice-lora.md
 - [x] First LoRA: *I Left the Lights On*, 41 songs, trigger `lightson`: trained on the Mac 2026-10-17, 800 steps; held-out loss lowest at steps 300–500
 - [ ] Pick a checkpoint by ear (steps 300 and 500 first) and with `follow`

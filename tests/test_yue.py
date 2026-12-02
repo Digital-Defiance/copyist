@@ -4,6 +4,7 @@ import os
 import stat
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -178,6 +179,7 @@ class RuntimeTests(unittest.TestCase):
         "from pathlib import Path\n"
         "args = sys.argv[1:]\n"
         "req = json.loads(Path(args[args.index('--request') + 1]).read_text())\n"
+        "Path(sys.argv[0]).with_name('model.txt').write_text(args[args.index('--model') + 1])\n"
         "with open(Path(sys.argv[0]).with_name('calls.txt'), 'a') as f:\n"
         "    f.write(json.dumps({'lm_batch_size': req.get('lm_batch_size', 1), 'lm_seed': req['lm_seed']}) + '\\n')\n"
         "out = Path(args[args.index('--out') + 1])\n"
@@ -288,6 +290,38 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaises(SongError):
             yue.finish_take(folder)
 
+    def test_ftw_takes_keep_their_model_when_finished(self):
+        from copyist import models
+        from copyist.web.server import Project
+        tmp, env = self.batch_env()
+        song = ROOT / "songs" / "amazing-grace.yaml"
+        out = tmp / "out"
+        home = tmp / "home"
+        entry = replace(models.CATALOG[models.FTW_MODEL], size=3)
+        ftw = home / "models" / entry.file
+        ftw.parent.mkdir(parents=True)
+        ftw.write_bytes(b"ftw")
+        with mock.patch.dict(os.environ, dict(env, COPYIST_HOME=str(home))), \
+                mock.patch.dict(models.CATALOG, {entry.id: entry}):
+            self.assertEqual(main(["produce", str(song), "--out", str(out), "--model", entry.id,
+                                   "--take", "ftw", "--draft"]), 0)
+            self.assertEqual((tmp / "model.txt").read_text(), str(ftw.resolve()))
+            self.assertEqual(main(["finish", str(song), "ftw", "--out", str(out)]), 0)
+            self.assertEqual((tmp / "model.txt").read_text(), str(ftw.resolve()))
+        take = out / "amazing-grace" / "takes" / "ftw"
+        self.assertEqual(json.loads((take / yue.TAKE_INFO).read_text())["model"], entry.id)
+        self.assertEqual(Project(tmp).recordings("amazing-grace")[0]["model"], entry.id)
+
+    def test_ftw_rejects_stock_voice_adapters(self):
+        song = ROOT / "songs" / "amazing-grace.yaml"
+        self.assertEqual(main(["produce", str(song), "--model", "yue2-ftw", "--lora", "stock.safetensors"]), 2)
+
+    def test_ftw_without_weights_points_at_the_download(self):
+        from copyist import models
+        with mock.patch.object(models, "status", return_value={"path": None}):
+            with self.assertRaisesRegex(SongError, "models download yue2-ftw"):
+                yue.render_takes({}, [], model_id=models.FTW_MODEL)
+
     def test_the_page_asks_for_up_to_four_takes(self):
         from copyist.web.server import Project, job_args
         root = Path(tempfile.mkdtemp(prefix="copyist-takes-web-"))
@@ -300,6 +334,18 @@ class RuntimeTests(unittest.TestCase):
         self.assertNotIn("--takes", job_args(project, {"action": "produce", "song": "amazing-grace"})[2])
         with self.assertRaises(ValueError):
             job_args(project, {"action": "produce", "song": "amazing-grace", "takes": 5})
+
+    def test_the_page_passes_the_chosen_model_to_produce(self):
+        from copyist.web.server import Project, job_args
+        root = Path(tempfile.mkdtemp(prefix="copyist-model-web-"))
+        project = Project(root, demo=True)
+        body = {"action": "produce", "song": "amazing-grace", "model": "yue2-ftw"}
+        _, _, args = job_args(project, body)
+        self.assertEqual(args[args.index("--model") + 1], "yue2-ftw")
+        with self.assertRaisesRegex(ValueError, "Unknown production model"):
+            job_args(project, dict(body, model="other"))
+        with self.assertRaisesRegex(ValueError, "own voice adapters"):
+            job_args(project, dict(body, voice="stock.safetensors"))
 
     def test_a_missing_lora_is_refused(self):
         with self.assertRaises(SongError):

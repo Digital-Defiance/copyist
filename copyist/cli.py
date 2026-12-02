@@ -19,7 +19,7 @@ from pathlib import Path
 
 from music21 import stream
 
-from . import arrange, engrave, render
+from . import arrange, engrave, models, render
 from .musicxml_in import MusicxmlImportError, import_musicxml
 from .song import SongError, load_song
 from .validate import is_finished, report_markdown, validate
@@ -169,6 +169,8 @@ def cmd_sing(args) -> int:
 def cmd_produce(args) -> int:
     """Render a production with YuE2 from the song's own score (see docs/production.md)."""
     from . import yue
+    if args.model == models.FTW_MODEL and args.lora:
+        raise SongError(yue.FTW_ADAPTER_ERROR)
     song = load_song(args.song)
     octave = yue.SUNG_OCTAVE_BELOW if args.octave is None else args.octave
     req = yue.request(song, verses=args.verses, style=args.style, seed=args.seed, intro_bars=args.intro_bars,
@@ -189,7 +191,7 @@ def cmd_produce(args) -> int:
         req["adapters"], folder = yue.lora_adapters(args.lora)
         extra = ["--adapters", folder]
     steps = args.steps or (yue.DRAFT_STEPS if args.draft else None)
-    audios = yue.render_takes(req, folders, device=args.device, extra=extra, steps=steps)
+    audios = yue.render_takes(req, folders, device=args.device, extra=extra, steps=steps, model_id=args.model)
     offset = yue.vocal_offset(song, args.intro_bars)
     for audio in audios:
         print(f"Wrote {audio}")
@@ -295,7 +297,7 @@ def cmd_serve(args) -> int:
 
 def cmd_models(args) -> int:
     """List the downloadable models and instruments, or download a group of them."""
-    from . import instruments, models
+    from . import instruments
     if args.what == "download":
         last = [-1]
 
@@ -612,6 +614,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("produce", help="render a production with YuE2 from the score (see docs/production.md)")
     p.add_argument("song", help="path to a song file (.yaml)")
+    p.add_argument("--model", choices=models.PRODUCTION_MODELS,
+                   help="yue2 (default) or yue2-ftw (experimental YuE2 4.6B, non-commercial)")
     p.add_argument("--verses", type=int, default=1, help="how many verses to render (default 1)")
     p.add_argument("--intro-bars", type=int, default=4, help="instrumental bars before verse 1 (default 4)")
     p.add_argument("--seed", type=int, default=831001, help="seed for the render (default 831001)")

@@ -8,6 +8,8 @@ Run it from the Copyist folder, or give it a library folder with `--root` (it cr
 
 If the singer (YuE2's model files) isn't installed, the sound tab offers to download it: it shows the licence, asks you to accept it, and shows progress.
 
+With the singer installed, **Install extras** also offers the optional **YuE2 4.6B**. It appears in the **Make a take** model picker after download. It uses its own voice and is for non-commercial use ([production audio](production.md)).
+
 What's there:
 
 - **Songs**: every song in `songs/`.

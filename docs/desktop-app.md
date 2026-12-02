@@ -23,6 +23,7 @@ Intel Macs aren't built yet: use the development app (below) or `copyist serve` 
 2. **Install extras** (drawer) — download only what you want:
    - **The sampled band** (~1.1 GB) for exact score previews on real instruments;
    - **The singer** (YuE2, ~3.4 GB, licence shown first) for finished takes;
+   - **YuE2 4.6B** (~4.9 GB, non-commercial) as an optional model for takes, using the singer's audio decoder;
    - **Voice tools** if you train or continue from a recording;
    - **SheetSage2** (~1 GB with MERT; non-commercial only) for the optional more accurate transcriber — also offered on **Transcribe a recording** when it isn't installed yet.
 3. **Transcribe** a recording you own (Copyist's own engine needs no download; SheetSage2 installs from the form or Install extras); **try another melody** / edit lyrics on a kept song.

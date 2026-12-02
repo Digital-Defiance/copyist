@@ -380,6 +380,22 @@ MAX_TAKES = 9                  # takes in one batch (yue2.cpp's own bound on a b
 FULL_STEPS = 32                # yue2.cpp's flow-matching steps for a finished take (its default)
 DRAFT_STEPS = 12               # a draft: same melody and words, 2.2x quicker to render (docs/hardware.md, H2)
 TAKE_INFO = "take.json"        # what finishing a take needs that yue2.cpp's replay doesn't carry
+FTW_ADAPTER_ERROR = "YuE2 4.6B needs its own voice adapters. Use standard YuE2 for trained voices."
+
+
+def _production_model(model_id: str | None, req: dict) -> str | None:
+    """Resolve a catalog choice. Standard takes keep the existing path overrides."""
+    from . import models
+    if model_id is None or model_id == "yue2":
+        return None
+    if model_id != models.FTW_MODEL:
+        raise SongError(f"Unknown production model: {model_id}.")
+    if req.get("adapters"):
+        raise SongError(FTW_ADAPTER_ERROR)
+    item = models.status(model_id)
+    if not item["path"]:
+        raise SongError("YuE2 4.6B isn't downloaded yet. Run `copyist models download yue2-ftw` or open Install extras.")
+    return item["path"]
 
 
 def _synth_setup(binary: str | None, model: str | None, vae: str | None, device: str | None):
@@ -441,26 +457,29 @@ def take_request(req: dict, k: int) -> dict:
     return one
 
 
-def _note_takes(folders: list[Path], steps: int, extra: list[str] | None) -> None:
-    """Beside each take: its render steps, and the LoRA folder, so it can be finished later."""
+def _note_takes(folders: list[Path], steps: int, extra: list[str] | None, model_id: str | None) -> None:
+    """Save the model, render steps, and LoRA folder for finishing each take."""
     args = list(extra or [])
     adapters = args[args.index("--adapters") + 1] if "--adapters" in args else None
+    info = {"steps": steps, "adapters_dir": adapters}
+    if model_id is not None:
+        info["model"] = model_id
     for folder in folders:
-        (folder / TAKE_INFO).write_text(json.dumps({"steps": steps, "adapters_dir": adapters}, indent=1),
-                                        encoding="utf-8")
+        (folder / TAKE_INFO).write_text(json.dumps(info, indent=1), encoding="utf-8")
 
 
 def render_takes(req: dict, folders: list[Path], binary: str | None = None, model: str | None = None,
                  vae: str | None = None, device: str | None = None, extra: list[str] | None = None,
-                 steps: int | None = None) -> list[Path]:
+                 steps: int | None = None, *, model_id: str | None = None) -> list[Path]:
     """`render_takes_at` with `steps` render steps (None: a finished take's 32), noted beside each take."""
     if steps is not None:
         if not 1 <= steps <= 2 * FULL_STEPS:
             raise SongError(f"Render steps go from 1 to {2 * FULL_STEPS}.")
         if steps != FULL_STEPS:
             req = dict(req, steps=steps)
+    model = _production_model(model_id, req) or model
     out = render_takes_at(req, folders, binary, model, vae, device, extra)
-    _note_takes(folders, steps or FULL_STEPS, extra)
+    _note_takes(folders, steps or FULL_STEPS, extra, model_id)
     return out
 
 
@@ -548,6 +567,7 @@ def finish_take(folder: Path, binary: str | None = None, model: str | None = Non
     req["steps"] = FULL_STEPS
     if ours.get("output_format"):
         req["output_format"] = ours["output_format"]
+    model = model or _production_model(info.get("model"), req)
     extra = ["--adapters", info["adapters_dir"]] if info.get("adapters_dir") else None
     work = folder.parent / f".finish-{folder.name}"
     shutil.rmtree(work, ignore_errors=True)

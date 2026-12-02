@@ -2,6 +2,10 @@
 
 Newest first. One entry per decision: what, why, and what we gave up.
 
+## 2026-12-02 (YuE2 4.6B)
+
+- **Offer Ruach Studio's 4.6B as an optional production model.** Use the existing ABC request and standard decoder so we can compare what the larger model changes. Record the checkpoint choice with each take so finishing a draft uses the same model. Keep 3B as the default for its existing creator permission and voice adapters. The 4.6B release uses CC BY-NC-SA 4.0 and is for non-commercial evaluation, never a source of Copyist training data.
+
 ## 2026-10-22 (the transcriber's direction, docs/transcriber-plan.md)
 
 - **The goal is the best song-to-score transcriber for copyists** (owner: "we want to be best in the field for copyists"; "I need to advance the state of the art"). A recorded song becomes the lead sheet and every part of the band, judged as a score, under licences that let people sell what they make, and shown with numbers on public test sets next to the field's. This replaces "beat SheetSage2 objectively" as the gate. SheetSage2's 82.5 stays an outside bar, alongside MuScriptor (July 2026: 60.4% of note starts on its authors' test set, against 32.5% for YourMT3+; weights non-commercial) and MulTTiPop (real pop; the older models get 38%). Gave up: a single headline benchmark to chase.

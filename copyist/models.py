@@ -21,6 +21,13 @@ LICENCE = ("YuE2's weights are licensed CC BY-NC 4.0 (non-commercial), with an a
            "tokenizer and decoder adapter are CC BY-NC 4.0 too.")
 LICENCE_URL = "https://huggingface.co/m-a-p/YuE2-3B"
 
+FTW_MODEL = "yue2-ftw"
+PRODUCTION_MODELS = ("yue2", FTW_MODEL)
+FTW_LICENCE = ("Ruach Studio's YuE2 4.6B weights are licensed CC BY-NC-SA 4.0. "
+               "Use this model for non-commercial work. The standard YuE2 creator permission "
+               "to sell songs is not offered by this release.")
+FTW_LICENCE_URL = "https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B/blob/3fa252c83045959f58b23aa12ded16843149e1d0/LICENSE"
+
 # SheetSage2: same CC BY-NC 4.0 family, but no creator sell-through (unlike YuE2).
 SHEETSAGE_LICENCE = ("SheetSage2's weights are licensed CC BY-NC 4.0: non-commercial use only, with no "
                      "added permission for creators to sell what they make. Use Copyist's own transcriber "
@@ -45,6 +52,9 @@ REALAUDIO = ("Mothersuperior/yue2-mothersuperior-realaudio-tokenizer-v4", "e2e63
 CATALOG = {m.id: m for m in (
     Model("yue2", "YuE2-3B-Q6_K.gguf", *GGUF, 2943331072,
           "42068d5e57713df11b9f6a5a3751072d9bbefe231d1d088f9c100e026ffa4ef9", "YuE2, the singer and band"),
+    Model(FTW_MODEL, "YuE2-RS-FTW-4.6B-Q8_0.gguf", "goldhub/YuE2-RS-FTW-4.6B",
+          "3fa252c83045959f58b23aa12ded16843149e1d0", 4880144704,
+          "58705d9cbb406b136275850a6a8d51a95c9d65f34941644b2f74573b13da1785", "YuE2 4.6B by Ruach Studio"),
     Model("yue2-vae", "YuE2-Vae-F32.gguf", *GGUF, 530497344,
           "93e49dfb1970e89ad64cacb17cf13b5d05f6bb30ef7ed3adae3050bcb728638a", "YuE2's audio decoder"),
     Model("tokenizer", "yue2-mothersuperior-realaudio-tokenizer-v4-Q8_0.gguf", *GGUF, 46527328,
@@ -61,6 +71,8 @@ CATALOG = {m.id: m for m in (
 # What a person installs, in their words. Optional licence / licence_url override YuE2's.
 GROUPS = {
     "singer": {"label": "The singer", "why": "needed for every take", "models": ["yue2", "yue2-vae"]},
+    FTW_MODEL: {"label": "YuE2 4.6B", "why": "experimental singer and band; uses the singer's audio decoder",
+                "models": [FTW_MODEL], "licence": FTW_LICENCE, "licence_url": FTW_LICENCE_URL},
     "voices": {"label": "Voice tools", "why": "for training voices and opening a take with a recording",
                "models": ["tokenizer", "mert", "realaudio"]},
     "sheetsage": {"label": "SheetSage2", "why": "optional transcriber (often more accurate; non-commercial only)",

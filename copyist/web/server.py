@@ -149,6 +149,7 @@ class Project:
                 "rewrites": self.rewrites_for(slug)}
 
     def recordings(self, slug: str) -> list[dict]:
+        from ..yue import TAKE_INFO
         out = self.out / slug
         found = []
         takes = out / "takes"
@@ -157,17 +158,19 @@ class Project:
             if not audio:
                 continue
             req = read_json(folder / "yue-request.json") or {}
+            info = read_json(folder / TAKE_INFO) or {}
             found.append({"kind": "take", "name": folder.name, "path": self.rel(audio), "draft": is_draft(req),
                           "when": datetime.fromtimestamp(audio.stat().st_mtime).isoformat(timespec="minutes"),
-                          "style": req.get("style"), "seed": req.get("seed"),
+                          "style": req.get("style"), "seed": req.get("seed"), "model": info.get("model"),
                           "voice": [a.get("name") for a in req.get("adapters") or []],
                           "follow": follow_summary(folder)})
         first = out / "production" / "production.wav"
         if first.is_file():
             req = read_json(out / "production" / "yue-request.json") or {}
+            info = read_json(out / "production" / TAKE_INFO) or {}
             found.append({"kind": "take", "name": "production", "path": self.rel(first), "draft": is_draft(req),
                           "when": datetime.fromtimestamp(first.stat().st_mtime).isoformat(timespec="minutes"),
-                          "style": req.get("style"), "seed": req.get("seed"), "voice": [],
+                          "style": req.get("style"), "seed": req.get("seed"), "voice": [], "model": info.get("model"),
                           "follow": follow_summary(out / "production")})
         sung = out / "sung"
         for folder in sorted(sung.iterdir() if sung.is_dir() else []):
@@ -778,7 +781,16 @@ def job_args(project: Project, body: dict) -> tuple[str, str | None, list[str]]:
             args += ["--tempo", f"{tempo:g}"]
         return f"Changing the style to {style.name}", slug, args
     if action == "produce":
+        from ..models import FTW_MODEL, PRODUCTION_MODELS
+        from ..yue import FTW_ADAPTER_ERROR
         args = ["produce", song, "--take", datetime.now().strftime("take-%Y%m%d-%H%M%S")]
+        model = body.get("model")
+        if model is not None:
+            if model not in PRODUCTION_MODELS:
+                raise ValueError("Unknown production model.")
+            if model == FTW_MODEL and body.get("voice"):
+                raise ValueError(FTW_ADAPTER_ERROR)
+            args += ["--model", model]
         verses = int(body.get("verses") or 1)
         seed = int(body.get("seed") or 831001)
         if not (1 <= verses <= 20 and 0 <= seed < 2**31):

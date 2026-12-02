@@ -54,6 +54,7 @@ The goal: Suno-level audio that follows our score.
 - [x] `copyist produce` wraps `yue.request` and `yue.run_yue2cpp`. Paths come from `COPYIST_YUE_SYNTH`, `COPYIST_YUE_MODEL` and `COPYIST_YUE_VAE`; the device from `COPYIST_YUE_DEVICE` or `--device`
 - [x] `docs/production.md`
 - [x] Tests for `yue.py`: the header, allowed durations only, bar count, the pickup, and the intro chords
+- [x] YuE2 4.6B from Ruach Studio as an optional non-commercial model (`produce --model yue2-ftw` and the Sound tab). Verified on the M4 Max using the standard decoder and two public-domain songs ([comparison](docs/production.md#try-yue2-46b)). Finishing a draft keeps its model.
 
 ## 3. Singer voices
 

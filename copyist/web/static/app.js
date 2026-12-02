@@ -356,10 +356,14 @@ function soundTab(song) {
   const verseOptions = song.verses.map((_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
   const voiceOptions = [`<option value="">Let YuE2 choose</option>`,
     ...voices.map((v) => `<option value="${esc(v.id)}">${esc(v.label)}</option>`)].join("");
+  const ftwReady = models && models.groups.some((g) => g.id === "yue2-ftw" && g.ready);
   const make = singerReady() ? `
     <section class="make">
       <h2>Make a take</h2>
       <div class="fields">
+        ${ftwReady ? `<div class="field"><label for="take-model">Model</label><select id="take-model">
+          <option value="yue2">YuE2 3B</option><option value="yue2-ftw">YuE2 4.6B (experiment)</option>
+          </select><p class="hint">4.6B is for non-commercial use and chooses its own voice.</p></div>` : ""}
         <div class="field"><label for="voice">Voice</label><select id="voice">${voiceOptions}</select>
           ${voices.length ? "" : '<p class="hint">Trained voices show up here.</p>'}</div>
         <div class="field"><label for="strength">Voice strength <span id="strength-out">1.0</span></label>
@@ -399,7 +403,7 @@ function takeItem(r) {
   const title = r.name === "production" ? "First production" : `Take from ${when(r.when)}`;
   const draft = r.draft ? ' <span class="tag">Draft</span>' : "";
   return `<li><h3>${esc(title)}${draft}</h3>
-    <p class="meta">Voice: ${esc(voice)}. Seed ${esc(r.seed ?? "?")}.</p>
+    <p class="meta">${r.model === "yue2-ftw" ? "YuE2 4.6B. " : ""}Voice: ${esc(voice)}. Seed ${esc(r.seed ?? "?")}.</p>
     <audio controls preload="none" src="${fileUrl(r.path)}"></audio>
     ${r.draft ? `<p><button class="small" data-job="finish" data-take="${esc(r.name)}">Finish this take</button>
       <span class="hint">The same performance at full quality, in about the length of the song.</span></p>` : ""}
@@ -426,7 +430,7 @@ function wireSound(song) {
     install.addEventListener("click", () => start({ action: "download", group: "singer", accept_licence: accept.checked }));
     return;
   }
-  const voice = $("#voice"), style = $("#style"), strength = $("#strength");
+  const voice = $("#voice"), style = $("#style"), strength = $("#strength"), model = $("#take-model");
   let styleEdited = false;
   style.addEventListener("input", () => { styleEdited = true; });
   const applyVoice = () => {
@@ -434,11 +438,17 @@ function wireSound(song) {
     if (!styleEdited) style.value = [v && v.style, song.default_style].filter(Boolean).join(" ");
   };
   voice.addEventListener("change", applyVoice);
+  if (model) model.addEventListener("change", () => {
+    const ftw = model.value === "yue2-ftw";
+    voice.disabled = strength.disabled = ftw;
+    if (ftw) { voice.value = ""; applyVoice(); }
+  });
   if (pendingVoice && voices.some((v) => v.id === pendingVoice)) { voice.value = pendingVoice; applyVoice(); pendingVoice = null; }
   strength.addEventListener("input", () => { $("#strength-out").textContent = Number(strength.value).toFixed(1); });
   $("#reseed").addEventListener("click", () => { $("#seed").value = Math.floor(Math.random() * 2 ** 31); });
   $("#make").addEventListener("click", () => start({
-    action: "produce", song: song.slug, voice: voice.value || null, strength: Number(strength.value),
+    action: "produce", song: song.slug, model: model ? model.value : null,
+    voice: voice.value || null, strength: Number(strength.value),
     verses: Number($("#verses").value), seed: Number($("#seed").value), style: style.value,
     takes: Number($("#takes").value), draft: $("#quality").value === "draft",
   }));
@@ -494,6 +504,7 @@ async function routeSetup() {
   try { models = await api("/api/models"); } catch { /* keep */ }
   const band = bandPack();
   const singer = models && models.groups.find((g) => g.id === "singer");
+  const ftw = models && models.groups.find((g) => g.id === "yue2-ftw");
   const voices = models && models.groups.find((g) => g.id === "voices");
   const sheetsage = models && models.groups.find((g) => g.id === "sheetsage");
   page.innerHTML = `<div class="staff-title"><h1>Install extras</h1></div>
@@ -505,6 +516,7 @@ async function routeSetup() {
         band.size, band.have, band.ready) : ""}
       ${singer ? packCard("singer", singer.label, singer.why, singer.size, singer.have, singer.ready,
         singer.licence || models.licence, singer.licence_url || models.licence_url) : ""}
+      ${ftw ? packCard(ftw.id, ftw.label, ftw.why, ftw.size, ftw.have, ftw.ready, ftw.licence, ftw.licence_url) : ""}
       ${voices ? packCard("voices", voices.label, voices.why, voices.size, voices.have, voices.ready,
         voices.licence || models.licence, voices.licence_url || models.licence_url) : ""}
       ${sheetsage ? packCard("sheetsage", sheetsage.label, sheetsage.why, sheetsage.size, sheetsage.have, sheetsage.ready,

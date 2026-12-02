@@ -63,6 +63,30 @@ export COPYIST_YUE_DEVICE=MTL0
 
 Paths can be absolute. `MTL0` is the Mac GPU. Leave the device unset and yue-synth picks one.
 
+## Try YuE2 4.6B
+
+Ruach Studio's [YuE2-RS-FTW-4.6B](https://huggingface.co/goldhub/YuE2-RS-FTW-4.6B) adds ten trained layers to both the score and audio stages of YuE2. It uses the same Copyist score, lyrics, and standard decoder. Its developer's demos use a different decoder and sampling settings, so they do not establish what the larger model alone improves on a supplied score.
+
+With the singer and renderer installed, download the optional 4.88 GB checkpoint and select it for a take:
+
+```
+copyist models download yue2-ftw --accept-licence
+copyist produce songs/amazing-grace.yaml --model yue2-ftw --take ftw --device MTL0
+```
+
+On the local page, the download is in **Install extras**. Then use **Sound → Make a take → Model → YuE2 4.6B**. A draft records its model so that **Finish this take** uses the same weights. The standard YuE2 3B remains the default. Use standard YuE2 for a trained voice: its adapters address the original layers by number, which changed in 4.6B.
+
+The 4.6B weights are **CC BY-NC-SA 4.0**, for non-commercial use. Its release does not offer the original YuE2's permission for creators to sell songs. These renders are for evaluation and are not training data for Copyist.
+
+First comparison on an M4 Max (2 December 2026): stock YuE2 3B Q6_K and FTW 4.6B Q8_0, same scores, standard decoder, seed 831001, no intro, 32 render steps. Notes are counted in the written octave with the usual `follow` timing search. Lyrics are the share of words Whisper heard in order from the separated vocal.
+
+| Song | Written notes, 3B → 4.6B | Lyrics heard, 3B → 4.6B | SongEval /5, 3B → 4.6B | Render time, 3B → 4.6B |
+|---|---:|---:|---:|---:|
+| Amazing Grace | 30/32 → 30/32 | 92% → 96% | 3.76 → 3.78 | 37.5 s → 45.9 s |
+| Major-General's Song | 94/128 → 119/128 | 86% → 66% | 3.68 → 3.33 | 38.3 s → 49.1 s |
+
+4.6B rendered both songs on Metal and followed more notes on the patter song, where Whisper understood fewer words and the optional [SongEval](song-evaluator.md) judge rated the mix lower. This is one take per model per song. Audio and reports are in the ignored `out/ftw-ab/` directory on the test Mac.
+
 ## Licence
 
 The YuE2 weights (including these GGUF conversions) are CC BY-NC 4.0, with an extra permission dated 16 September 2026: an individual creator may sell the songs they generate. A company needs a separate licence from the YuE team before it uses the weights commercially. Copyist does not ship the weights. See [DECISIONS.md](../DECISIONS.md).
