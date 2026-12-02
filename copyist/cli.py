@@ -215,6 +215,23 @@ def cmd_finish(args) -> int:
     return 0
 
 
+def cmd_evaluate(args) -> int:
+    """An automatic listener's ratings of recordings (SongEval; internal evaluation only)."""
+    from . import song_judge as evaluate
+    try:
+        rows = evaluate.score(args.files, max_seconds=args.max_seconds)
+    except evaluate.EvaluateError as e:
+        print(e)
+        return 2
+    text = evaluate.table(rows)
+    print(text)
+    if args.out:
+        Path(args.out).write_text(json.dumps(rows, indent=1) if args.out.endswith(".json") else text + "\n",
+                                  encoding="utf-8")
+        print(f"Wrote {args.out}")
+    return 0
+
+
 def cmd_follow(args) -> int:
     """Check that a recording sings the song's melody: each phrase's timing is found, any octave counts."""
     from . import pitch, sing, yue
@@ -610,6 +627,12 @@ def main(argv: list[str] | None = None) -> int:
     fn.add_argument("--device", help="yue-synth device, e.g. MTL0 (or set COPYIST_YUE_DEVICE)")
     fn.add_argument("--out", default="out")
     fn.set_defaults(func=cmd_finish)
+
+    ev = sub.add_parser("evaluate", help="rate recordings with an automatic song judge (docs/song-evaluator.md)")
+    ev.add_argument("files", nargs="+", help="audio files (wav, mp3, flac); full mixes are judged best")
+    ev.add_argument("-o", "--out", help="also write the ratings (.json) or the table (.md)")
+    ev.add_argument("--max-seconds", type=float, default=180.0, help="judge at most this much of each file (default 180)")
+    ev.set_defaults(func=cmd_evaluate)
 
     f = sub.add_parser("follow", help="check that a recording (e.g. a production's vocal) sings the melody")
     f.add_argument("song", help="path to a song file (.yaml)")
