@@ -99,5 +99,58 @@ LM Studio can't serve them: its OpenAI-style server takes text and images, not
 audio (checked 2026-12-02). If a server you already run can, point
 `COPYIST_JUDGE_URL` (and `COPYIST_JUDGE_MODEL`) at it and no llama-server starts.
 
-`scripts/eval/judge_all.py` scores the whole comparison set, with spoiled copies,
-unattended and resumable. Validation results: pending a GPU window.
+`scripts/eval/judge_all.py` scores the whole comparison set, with spoiled copies
+of the same 60 s window, unattended and resumable (Flamingo ~15 min, Qwen3-Omni
+~30 min on the M4 Max); `scripts/eval/judge_report.py` prints the tables below.
+
+## All three judges (2026-12-02)
+
+### Group means
+
+| Clips | n | SongEval (1-5) | Music Flamingo (1-10) | Qwen3-Omni (1-10) |
+|---|---|---|---|---|
+| Suno (owner's songs) | 11 | 4.40 | 10.00 | 9.69 |
+| ACE-Step 1.5 | 10 | 3.90 | 10.00 | 8.38 |
+| YuE2 from Copyist scores | 5 | 4.07 | 10.00 | 9.16 |
+| Real pop songs (RWC-Pop) | 10 | 3.91 | 10.00 | 7.24 |
+| Pilot: SoulX vocal + band | 15 | 2.72 | 5.85 | 7.05 |
+| Real singers a cappella (VocalSet) | 12 | 2.49 | 10.00 | 8.72 |
+| Pilot: SoulX vocal alone | 15 | 2.31 | 3.08 | 7.13 |
+
+### Real beats its spoiled copy (share of pairs, mean rating)
+
+| Spoiler | Source | SongEval (1-5) | Music Flamingo (1-10) | Qwen3-Omni (1-10) |
+|---|---|---|---|---|
+| detune | vocalset | 100% (0 ties) | 8% (11 ties) | 100% (0 ties) |
+| detune | rwcpop | 100% (0 ties) | 10% (9 ties) | 70% (3 ties) |
+| slow | vocalset | 100% (0 ties) | 0% (12 ties) | 50% (6 ties) |
+| slow | rwcpop | 100% (0 ties) | 30% (7 ties) | 100% (0 ties) |
+| noise | vocalset | 8% (0 ties) | 18% (9 ties) | 100% (0 ties) |
+| noise | rwcpop | 50% (0 ties) | 11% (8 ties) | 100% (0 ties) |
+
+### Agreement between judges (Spearman, unspoiled clips both judged)
+
+- songeval vs flamingo: 0.74 over 74 clips
+- songeval vs qwen-omni: 0.50 over 78 clips
+- flamingo vs qwen-omni: 0.38 over 74 clips
+
+### Spread
+
+- songeval: min 1.69, max 4.67, stdev 0.85, distinct values 144 of 144
+- flamingo: min 1.00, max 10.00, stdev 3.26, distinct values 4 of 138
+- qwen-omni: min 5.00, max 10.00, stdev 1.31, distinct values 21 of 144
+
+### What this says
+
+- **SongEval** hears bad tuning and tempo smear every time, and is blind to noise.
+- **Qwen3-Omni** is the complement: it catches added noise every time, catches
+  detuning on bare voices, and is mixed elsewhere. Its scores sit high (5-10).
+- **Music Flamingo** is pass/fail: almost every rating is 1 or 10 (4 distinct
+  values in 138 clips), so it can't rank, and it doesn't notice spoiled copies.
+  It does split "sounds like a finished human recording" from our pilot output,
+  which is why it agrees with SongEval at 0.74. Use it for its one-sentence
+  critiques, not its numbers.
+- **Use SongEval and Qwen3-Omni together.** Between them they catch tuning,
+  tempo and noise, and they agree moderately (0.50).
+- Every judge puts Suno first or tied first, then YuE2, then ACE-Step, with the
+  pilot last. The pilot is training data, not a product, so that's expected.
