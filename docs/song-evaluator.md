@@ -154,3 +154,27 @@ of the same 60 s window, unattended and resumable (Flamingo ~15 min, Qwen3-Omni
   tempo and noise, and they agree moderately (0.50).
 - Every judge puts Suno first or tied first, then YuE2, then ACE-Step, with the
   pilot last. The pilot is training data, not a product, so that's expected.
+
+## YuE2 3B vs YuE2 4.6B (Ruach Studio), 2026-12-02
+
+The same five songs, one verse each (~34 s), same settings and seed (831001,
+32 steps, MTL0), rendered with `copyist produce --model yue2` and
+`--model yue2-ftw`, then scored by all three judges (`out/judge/yue-compare.sh`
+on the Mac; scores in `out/judge/yue-compare.json`). The 4.6B renders about as
+fast as the 3B: 40 s for a 34 s verse.
+
+| Song | SongEval 3B | SongEval 4.6B | Qwen3-Omni 3B | Qwen3-Omni 4.6B |
+|---|---|---|---|---|
+| Amazing Grace | 3.83 | 3.40 | 10.0 | 8.8 |
+| Major-General | 3.93 | 3.61 | 9.2 | 8.4 |
+| Silent Night | 4.24 | 3.76 | 10.0 | 10.0 |
+| The Tyger | 4.35 | 4.10 | 9.2 | 9.0 |
+| When the Saints | 4.11 | 3.60 | 8.4 | 8.4 |
+| **Mean** | **4.09** | 3.69 | **9.36** | 8.92 |
+
+The 3B scores higher on every song with SongEval, and higher or tied on every
+song with Qwen3-Omni. Music Flamingo gives all ten a 10. On these judges the
+bigger model is not better for score-following renders; one seed per song, so
+a small sample. The 3B renders reproduce the earlier truth takes' SongEval
+scores exactly (same seed), so the comparison is like for like. The 4.6B
+weights are CC BY-NC-SA 4.0 (non-commercial).
