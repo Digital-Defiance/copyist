@@ -74,7 +74,7 @@ copyist models download yue2-ftw --accept-licence
 copyist produce songs/amazing-grace.yaml --model yue2-ftw --take ftw --device MTL0
 ```
 
-On the local page, the download is in **Install extras**. Then use **Sound → Make a take → Model → YuE2 4.6B**. A draft records its model so that **Finish this take** uses the same weights. The standard YuE2 3B remains the default. Use standard YuE2 for a trained voice: its adapters address the original layers by number, which changed in 4.6B.
+On the local page, the download is in **Install extras**. Then use **Sound → Make a take → Model → YuE2 4.6B**. A draft records its model so that **Finish this take** uses the same weights. The standard YuE2 3B remains the default. A voice trained on 3B stays on 3B: its adapters address the original layers by number, which changed in 4.6B. A voice trained on 4.6B itself (docs/voice-lora.md) renders with `--model yue2-ftw --lora`; Copyist reads each adapter's label and refuses a 3B voice on 4.6B. The page still offers voices with 3B only.
 
 The 4.6B weights are **CC BY-NC-SA 4.0**, for non-commercial use. Its release does not offer the original YuE2's permission for creators to sell songs. These renders are for evaluation and are not training data for Copyist.
 

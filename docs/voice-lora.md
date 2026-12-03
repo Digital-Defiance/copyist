@@ -31,6 +31,19 @@ Checkpoints land in `.cache/lora/lights-on/lora/` as `step-300.safetensors` … 
 
 Memory: the published runs used 14–18 GB on an NVIDIA GPU. A 64 GB Mac fits it. It's slower than a big NVIDIA card, so expect an overnight job.
 
+## A voice for YuE2 4.6B
+
+The same trainer trains on Ruach Studio's 4.6B (docs/production.md), from the same `dataset.pt`: the two models share their vocabulary and tokenizer, so nothing is tokenized again. Download the training weights (`model.safetensors`, `config.json`, `generation_config.json` and `qwen.tiktoken` at revision `3fa252c8`) into `.cache/yue-train/YuE2-RS-FTW-4.6B/`; the trainer checks them against the release's hashes and labels each adapter `base_model: yue2-ftw`, so Copyist renders it only on 4.6B.
+
+```
+.cache/yue-train/.venv/bin/python scripts/yue-lora/train.py --dataset .cache/lora/NAME/dataset.pt \
+  --snapshot .cache/yue-train/YuE2-RS-FTW-4.6B --out .cache/lora/NAME-ftw/lora --steps 600
+```
+
+`--full-top N` trains the last N layers' projections in full instead of a LoRA on every layer (learning rate 1e-5 unless `--lr` is given). Ten layers need about 22 GB. Its checkpoints are saved as exact full-rank LoRA pairs (an identity on the smaller side, alpha equal to the rank), because yue2.cpp merges only LoRA pairs onto layer projections; one checkpoint is about 1.5 GB. Render either kind with `copyist produce --model yue2-ftw --lora FILE`.
+
+The 4.6B weights are CC BY-NC-SA 4.0 and carry no permission to sell songs, so a voice trained on them, and anything rendered with it, is for non-commercial use.
+
 ## 4. Listen
 
 ```

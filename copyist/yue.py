@@ -380,18 +380,24 @@ MAX_TAKES = 9                  # takes in one batch (yue2.cpp's own bound on a b
 FULL_STEPS = 32                # yue2.cpp's flow-matching steps for a finished take (its default)
 DRAFT_STEPS = 12               # a draft: same melody and words, 2.2x quicker to render (docs/hardware.md, H2)
 TAKE_INFO = "take.json"        # what finishing a take needs that yue2.cpp's replay doesn't carry
-FTW_ADAPTER_ERROR = "YuE2 4.6B needs its own voice adapters. Use standard YuE2 for trained voices."
+FTW_ADAPTER_ERROR = ("YuE2 4.6B needs its own voice adapters, trained on 4.6B (scripts/yue-lora/run.sh). "
+                     "Use standard YuE2 for voices trained on it.")
 
 
-def _production_model(model_id: str | None, req: dict) -> str | None:
-    """Resolve a catalog choice. Standard takes keep the existing path overrides."""
+def _production_model(model_id: str | None, req: dict, adapters_dir: str | None = None) -> str | None:
+    """Resolve a catalog choice. Standard takes keep the existing path overrides.
+
+    4.6B renders a voice only when every adapter was trained on 4.6B itself (its layers are numbered
+    differently from 3B's, so a 3B voice would land on the wrong layers)."""
     from . import models
+    from .yue_adapter import adapter_model
     if model_id is None or model_id == "yue2":
         return None
     if model_id != models.FTW_MODEL:
         raise SongError(f"Unknown production model: {model_id}.")
-    if req.get("adapters"):
-        raise SongError(FTW_ADAPTER_ERROR)
+    for adapter in req.get("adapters") or []:
+        if not adapters_dir or adapter_model(Path(adapters_dir) / adapter["name"]) != models.FTW_MODEL:
+            raise SongError(FTW_ADAPTER_ERROR)
     item = models.status(model_id)
     if not item["path"]:
         raise SongError("YuE2 4.6B isn't downloaded yet. Run `copyist models download yue2-ftw` or open Install extras.")
@@ -477,7 +483,8 @@ def render_takes(req: dict, folders: list[Path], binary: str | None = None, mode
             raise SongError(f"Render steps go from 1 to {2 * FULL_STEPS}.")
         if steps != FULL_STEPS:
             req = dict(req, steps=steps)
-    model = _production_model(model_id, req) or model
+    adapters_dir = extra[extra.index("--adapters") + 1] if extra and "--adapters" in extra else None
+    model = _production_model(model_id, req, adapters_dir) or model
     out = render_takes_at(req, folders, binary, model, vae, device, extra)
     _note_takes(folders, steps or FULL_STEPS, extra, model_id)
     return out
@@ -567,7 +574,7 @@ def finish_take(folder: Path, binary: str | None = None, model: str | None = Non
     req["steps"] = FULL_STEPS
     if ours.get("output_format"):
         req["output_format"] = ours["output_format"]
-    model = model or _production_model(info.get("model"), req)
+    model = model or _production_model(info.get("model"), req, info.get("adapters_dir"))
     extra = ["--adapters", info["adapters_dir"]] if info.get("adapters_dir") else None
     work = folder.parent / f".finish-{folder.name}"
     shutil.rmtree(work, ignore_errors=True)

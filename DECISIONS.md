@@ -2,6 +2,10 @@
 
 Newest first. One entry per decision: what, why, and what we gave up.
 
+## 2026-12-02 (a voice on YuE2 4.6B)
+
+- **Train voices on 4.6B too: a LoRA on every layer, and the top 10 layers in full, judged against the 3B voice.** Owner: "whatever gives the best result". A full retrain of all 38 layers needs about 45 GB with AdamW, at the edge of the GPU's share of 64 GB, and would memorize 39 songs sooner. Full-layer checkpoints are saved as exact full-rank LoRA pairs so yue2.cpp can merge them without a new GGUF. Training on 4.6B uses only the owner's own demos as data, so the no-non-commercial-training-data rule holds; the voice inherits CC BY-NC-SA and has no sale permission, so release renders stay on 3B. Gave up: a full 38-layer retrain.
+
 ## 2026-12-02 (YuE2 4.6B)
 
 - **Offer Ruach Studio's 4.6B as an optional production model.** Use the existing ABC request and standard decoder so we can compare what the larger model changes. Record the checkpoint choice with each take so finishing a draft uses the same model. Keep 3B as the default for its existing creator permission and voice adapters. The 4.6B release uses CC BY-NC-SA 4.0 and is for non-commercial evaluation, never a source of Copyist training data.

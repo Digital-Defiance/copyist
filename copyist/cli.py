@@ -169,8 +169,6 @@ def cmd_sing(args) -> int:
 def cmd_produce(args) -> int:
     """Render a production with YuE2 from the song's own score (see docs/production.md)."""
     from . import yue
-    if args.model == models.FTW_MODEL and args.lora:
-        raise SongError(yue.FTW_ADAPTER_ERROR)
     song = load_song(args.song)
     octave = yue.SUNG_OCTAVE_BELOW if args.octave is None else args.octave
     req = yue.request(song, verses=args.verses, style=args.style, seed=args.seed, intro_bars=args.intro_bars,
